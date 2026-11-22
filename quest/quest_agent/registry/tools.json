@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-05-16T20:48:02-06:00",
+  "updated_at": "2026-11-22T13:52:56-05:00",
   "source_app_cards_path": "app/home_page/app_cards.json",
   "tools": [
     {
@@ -263,6 +263,30 @@
       "search_key": "progress",
       "launch_type": "module",
       "launch_value": "progress",
+      "source_app_card_path": "app/home_page/app_cards.json"
+    },
+    {
+      "tool_id": "pcm",
+      "name": "PCM",
+      "active": true,
+      "category": "quest_tool",
+      "description": "QuESt PCM is a production cost modeling tool that evaluates system operations with advanced modeling of diverse energy storage technologies.",
+      "input_types": [],
+      "output_types": [],
+      "typical_tasks": [
+        "pcm",
+        "QuESt PCM is a production cost modeling tool that evaluates system operations with advanced modeling of diverse energy s"
+      ],
+      "limitations": [],
+      "workflow_roles": [],
+      "aliases": [
+        "pcm",
+        "production_cost_modeling",
+        "quest pcm"
+      ],
+      "search_key": "production_cost_modeling",
+      "launch_type": "module",
+      "launch_value": "pcm",
       "source_app_card_path": "app/home_page/app_cards.json"
     }
   ]

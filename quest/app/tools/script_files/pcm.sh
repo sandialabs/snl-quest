@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 # Temporary file to indicate installation in progress
 INSTALL_FLAG="/tmp/glpk_install_in_progress.flag"
@@ -79,36 +80,33 @@ attempt_install_via_package_manager() {
 }
 
 # Set the path to the virtual environment and requirements file using the updated paths
-VENV_PATH="$(dirname "$0")/../../../app_envs/env_pcm"
-SETUP_PATH="$(dirname "$0")/../../../app_envs/env_pcm/snl_quest_pcm"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.12}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_pcm"
+SETUP_PATH="$VENV_PATH/snl_quest_pcm"
 export QUEST_PCM_ROOT="$SETUP_PATH"
 
 # Set the equity directory name
 pcm_dir="snl_quest_pcm"
 
 # Create the virtual environment if it doesn't exist
-if [ ! -d "$VENV_PATH" ]; then
-    python3.12 -m venv "$VENV_PATH"
-fi
-
-# Activate the virtual environment
-source "$VENV_PATH/bin/activate"
-
-# Install system dependencies
-sudo apt-get install -y python3-dev libblas-dev liblapack-dev gfortran
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
 
 # Create a directory within the virtual environment
 mkdir -p "$VENV_PATH/$pcm_dir"
 
 # Clone the GitHub repository
-git clone --branch quest_integration --single-branch https://github.com/sandialabs/quest_PCM/ "$VENV_PATH/snl_quest_pcm"
+if [ ! -d "$VENV_PATH/snl_quest_pcm/.git" ]; then
+    git clone --branch quest_integration --single-branch https://github.com/sandialabs/quest_PCM/ "$VENV_PATH/snl_quest_pcm"
+fi
 # git clone https://github.com/ercabrer/quest_PCM "$VENV_PATH/snl_quest_pcm"
 # git clone --branch numpy_upgrade --single-branch https://github.com/ercabrer/quest_PCM "$VENV_PATH/snl_quest_pcm"
 # git clone --branch <branch_name> --single-branch https://github.com/ercaber/quest_PCM "VENV_PATH/snl_quest_pcm"
 
 # Install using setup.py
-pip install "$SETUP_PATH"
+"$PYTHON_BIN" -m pip install "$SETUP_PATH"
 # Check if GLPK is already installed
 if check_glpk_installed; then
     echo "GLPK is already installed."
@@ -132,8 +130,5 @@ else
 fi
 
 
-# Deactivate the virtual environment
 echo "Deactivating virtual environment..."
-deactivate
-
 echo "Setup complete."

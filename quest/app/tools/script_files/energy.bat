@@ -1,48 +1,24 @@
 @echo off
+setlocal EnableExtensions
 
-set VENV_PATH=%~dp0..\..\..\app_envs\env_energy
+for %%I in ("%~dp0..\..\..\app_envs") do set "APP_ENVS_PATH=%%~fI"
+set "VENV_PATH=%APP_ENVS_PATH%\env_energy"
+set "REQ_PATH=%~dp0..\reqs\energy_reqs.txt"
+set "PYTHON_VERSION=%QUEST_PYTHON_VERSION%"
+if not defined PYTHON_VERSION set "PYTHON_VERSION=3.10"
 
-set REQ_PATH=%~dp0..\reqs\energy_reqs.txt
+call "%~dp0python_runtime.bat" "%PYTHON_VERSION%" "%VENV_PATH%"
+if errorlevel 1 exit /b 1
 
-set equity_dir=equity
-python -m venv %VENV_PATH%
-call "%VENV_PATH%\Scripts\activate"
+"%QUEST_VENV_PYTHON%" -m pip install -r "%REQ_PATH%"
+if errorlevel 1 exit /b 1
 
-pip install -r "%REQ_PATH%"
-
-
-mkdir "%VENV_PATH%\%equity_dir%"
-
-git clone https://github.com/sandialabs/snl-quest-equity.git "%VENV_PATH%\equity"
-
-REM Define the GLPK URL and destination
-set URL=https://sourceforge.net/projects/winglpk/files/winglpk/GLPK-4.65/winglpk-4.65.zip/download
-set OUTPUT=%VENV_PATH%\glpk.zip
-
-REM Download GLPK using curl
-curl -L --insecure -o %OUTPUT% %URL%
-
-REM Check if the download was successful
-if not exist %OUTPUT% (
-    echo Failed to download GLPK
-    exit /b 1
+if not exist "%VENV_PATH%\equity\.git" (
+    git clone https://github.com/sandialabs/snl-quest-equity.git "%VENV_PATH%\equity"
+    if errorlevel 1 exit /b 1
 )
 
-REM Extract GLPK
-powershell -Command "Expand-Archive -Path %OUTPUT% -DestinationPath %VENV_PATH%\glpk"
+call "%~dp0glpk_runtime.bat" "%VENV_PATH%"
+if errorlevel 1 exit /b 1
 
-REM Check if the extraction was successful
-if errorlevel 1 (
-    echo Failed to extract GLPK
-    del %OUTPUT%
-    exit /b 1
-)
-
-REM Clean up
-del %OUTPUT%
-
-echo GLPK installation successful
-garden install matplotlib
-echo Garden installation matplotlib succesful
-deactivate
-exit /b 0
+endlocal & exit /b 0

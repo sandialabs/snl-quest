@@ -77,6 +77,7 @@ class SubProcessWorker(QRunnable):
         # The parser function to extract the progress information.
         self.parser = parser
         self.env = env
+        self.returncode = None
 
     # tag::workerRun[]
     @Slot()
@@ -112,6 +113,7 @@ class SubProcessWorker(QRunnable):
                         self.signals.progress.emit(value)
 
             proc.wait()
+            self.returncode = proc.returncode
 
         output = "".join(result)
 
@@ -128,7 +130,18 @@ class app_manager:
     application environments, including installation and removal processes.
     """
 
-    def __init__(self, env_path, env_act, env_cmd, script_path, app_del, env_del, solve=None, mod=None):
+    def __init__(
+        self,
+        env_path,
+        env_act,
+        env_cmd,
+        script_path,
+        app_del,
+        env_del,
+        solve=None,
+        mod=None,
+        python_version=None,
+    ):
         """
         Initialize the app manager with the necessary paths and commands.
 
@@ -148,6 +161,8 @@ class app_manager:
         :type solve: str, optional
         :param mod: Optional modifier for the activation command.
         :type mod: str, optional
+        :param python_version: Python version required by the app environment.
+        :type python_version: str, optional
         """
 
         self.threadpool = QThreadPool()
@@ -159,6 +174,7 @@ class app_manager:
         self.env_del_name = env_del
         self.solve_path = solve
         self.mod = mod
+        self.python_version = python_version
 
     def _site_packages_dirs(self, env_root):
         """Return possible site-packages locations for this environment."""
@@ -229,11 +245,11 @@ class app_manager:
                     entries = os.listdir(site_packages_dir)
                 except Exception:
                     entries = []
-                prefix = f"{module_name.replace('-', '_')}-"
-                suffix = ".dist-info"
+                prefix = f"{module_name.replace('-', '_').lower()}_"
+                suffix = ".dist_info"
                 for entry in entries:
                     normalized_entry = entry.lower().replace("-", "_")
-                    if normalized_entry.startswith(prefix.lower()) and normalized_entry.endswith(suffix):
+                    if normalized_entry.startswith(prefix) and normalized_entry.endswith(suffix):
                         return True
             return False
 
@@ -255,7 +271,10 @@ class app_manager:
 
             for candidate in candidates:
                 if os.path.exists(candidate):
-                    return [candidate], None
+                    worker_env = os.environ.copy()
+                    if self.python_version:
+                        worker_env["QUEST_PYTHON_VERSION"] = str(self.python_version)
+                    return [candidate], worker_env
 
             raise FileNotFoundError(
                 f"Unable to find a Windows installer script for '{self.script_path}'."
@@ -263,6 +282,8 @@ class app_manager:
 
         worker_env = os.environ.copy()
         worker_env["QUEST_PYTHON"] = sys.executable
+        if self.python_version:
+            worker_env["QUEST_PYTHON_VERSION"] = str(self.python_version)
 
         script_path = self.script_path
         root, ext = os.path.splitext(script_path)
@@ -305,13 +326,13 @@ class app_manager:
                 # Construct the activation command for Unix-like systems
                 if self.mod:
                     if self.mod == '-m':
-                        act_command = ["/bin/bash", "-c", f"source \"{activate_script_path}\" && python3 -m {self.env_cmd}"]
+                        act_command = [self.env_act, "-m", self.env_cmd]
                     elif self.mod != 'exe':
-                        act_command = ["/bin/bash", "-c", f"source \"{activate_script_path}\" && {self.mod} \"{self.env_cmd}\""]
+                        act_command = [self.mod, self.env_cmd]
                     else:
                         act_command = [self.env_cmd]
                 else:
-                    act_command = ["/bin/bash", "-c", f"source \"{activate_script_path}\" && python3 \"{self.env_cmd}\""]
+                    act_command = [self.env_act, self.env_cmd]
 
         else:
             # Determine the installer script for this operating system.

@@ -4,7 +4,10 @@ set -e
 REPO_URL="https://github.com/sandialabs/snl-quest.git"
 BRANCH_NAME="snl_libraries"
 SPARSE_DIR="snl_libraries/snl_data_manager"
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_data"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.11}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_data"
 CHECKOUT_PATH="$VENV_PATH/snl-quest/$SPARSE_DIR"
 
 install_glpk() {
@@ -42,11 +45,7 @@ install_glpk() {
     esac
 }
 
-if [ ! -d "$VENV_PATH" ]; then
-    python3 -m venv "$VENV_PATH"
-fi
-
-source "$VENV_PATH/bin/activate"
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
 if [ ! -d "$VENV_PATH/snl-quest" ]; then
     git clone --no-checkout -b "$BRANCH_NAME" "$REPO_URL" "$VENV_PATH/snl-quest"
@@ -62,8 +61,6 @@ if [ ! -d "$CHECKOUT_PATH" ]; then
     exit 1
 fi
 
-pip install "$CHECKOUT_PATH"
+"$PYTHON_BIN" -m pip install "$CHECKOUT_PATH"
 
 install_glpk
-
-deactivate

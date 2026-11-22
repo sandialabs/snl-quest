@@ -4,7 +4,7 @@ pandas==1.4.3
 pyomo==6.1.2
 matplotlib==3.5.1
 kivy==2.2.1
-kivy-garden==0.1.4
+kivy-garden==0.1.5
 xlrd==2.0.1
 six==1.15.0
 jinja2==2.11.3

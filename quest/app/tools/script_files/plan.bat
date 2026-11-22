@@ -1,50 +1,25 @@
 @echo off
+setlocal EnableExtensions
 
-set VENV_PATH=%~dp0..\..\..\app_envs\env_planning
+for %%I in ("%~dp0..\..\..\app_envs") do set "APP_ENVS_PATH=%%~fI"
+set "VENV_PATH=%APP_ENVS_PATH%\env_planning"
+set "SETUP_PATH=%VENV_PATH%\snl_quest_planning"
+set "PLANNING_REPO_URL=https://github.com/sandialabs/quest_planning.git"
+set "PLANNING_BRANCH=reliability"
+set "PYTHON_VERSION=%QUEST_PYTHON_VERSION%"
+if not defined PYTHON_VERSION set "PYTHON_VERSION=3.11"
 
-REM Set the path to the setup.py file
-set SETUP_PATH=%~dp0..\..\..\app_envs\env_planning\snl_quest_planning
+call "%~dp0python_runtime.bat" "%PYTHON_VERSION%" "%VENV_PATH%"
+if errorlevel 1 exit /b 1
 
-set planning_dir=snl_quest_planning
-set PLANNING_REPO_URL=https://github.com/sandialabs/quest_planning.git
-set PLANNING_BRANCH=reliability
-set PLANNING_REPO_PATH=%VENV_PATH%\%planning_dir%
-python -m venv %VENV_PATH%
-call "%VENV_PATH%\Scripts\activate"
+if exist "%SETUP_PATH%" rmdir /s /q "%SETUP_PATH%"
+git clone --branch %PLANNING_BRANCH% --single-branch %PLANNING_REPO_URL% "%SETUP_PATH%"
+if errorlevel 1 exit /b 1
 
-if exist "%PLANNING_REPO_PATH%" rmdir /s /q "%PLANNING_REPO_PATH%"
-git clone --branch %PLANNING_BRANCH% --single-branch %PLANNING_REPO_URL% "%PLANNING_REPO_PATH%"
+"%QUEST_VENV_PYTHON%" -m pip install -e "%SETUP_PATH%" --no-deps
+if errorlevel 1 exit /b 1
 
-REM gurobipy==11.0.1 is not available for this Python build, so install the package
-REM without dependency resolution and let the existing environment dependencies be reused.
-pip install -e "%SETUP_PATH%" --no-deps
-REM Define the GLPK URL and destination
-set URL=https://sourceforge.net/projects/winglpk/files/winglpk/GLPK-4.65/winglpk-4.65.zip/download
-set OUTPUT=%VENV_PATH%\glpk.zip
+call "%~dp0glpk_runtime.bat" "%VENV_PATH%"
+if errorlevel 1 exit /b 1
 
-REM Download GLPK using curl
-curl -L --insecure -o %OUTPUT% %URL%
-
-REM Check if the download was successful
-if not exist %OUTPUT% (
-    echo Failed to download GLPK
-    exit /b 1
-)
-
-REM Extract GLPK
-powershell -Command "Expand-Archive -Path %OUTPUT% -DestinationPath %VENV_PATH%\glpk -Force"
-
-REM Check if the extraction was successful
-if errorlevel 1 (
-    echo Failed to extract GLPK
-    del %OUTPUT%
-    exit /b 1
-)
-
-REM Clean up
-del %OUTPUT%
-
-echo GLPK installation successful
-
-deactivate
-exit /b 0
+endlocal & exit /b 0

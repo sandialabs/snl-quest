@@ -188,7 +188,8 @@ class gui_connector():
         self.front.progress_bar.setRange(0,100)
         self.front.install_button.setEnabled(True)
         self.front.install_button.setChecked(False)
-        if self.back.is_app_installed():
+        process_succeeded = getattr(getattr(self.back, "runner", None), "returncode", 0) == 0
+        if process_succeeded and self.back.is_app_installed():
             self.front.install_button.setText("Launch")
             if self._last_action == "launch":
                 self.append_install_log("Launch finished.")
@@ -198,6 +199,8 @@ class gui_connector():
             self.front.install_button.setText("Install")
             if self._last_action == "uninstall":
                 self.append_install_log("Uninstall finished. The app is no longer detected as installed.")
+            elif not process_succeeded:
+                self.append_install_log("Installation failed. Review the installer output above.")
             else:
                 self.append_install_log("Installation finished, but the app is still not detected as installed.")
 
@@ -946,6 +949,7 @@ class home_page(QWidget, Ui_home_page):
                 "env_delete": self._resolve_card_path(app_definition.get("env_delete_relpath") or app_definition.get("env_delete")),
                 "solve_path": self._resolve_card_path(app_definition.get("solve_relpath") or app_definition.get("solve_path")),
                 "mod": resolved_mod,
+                "python_version": str(app_definition.get("python_version", "")).strip() or None,
                 "grid_position": tuple(app_definition["grid_position"]),
             }
             configs.append(config)
@@ -1149,6 +1153,7 @@ class home_page(QWidget, Ui_home_page):
             config["env_delete"],
             config.get("solve_path"),
             config.get("mod"),
+            config.get("python_version"),
         )
         connector = gui_connector(front, back, env_path)
         setattr(self, config["connector_attr"], connector)

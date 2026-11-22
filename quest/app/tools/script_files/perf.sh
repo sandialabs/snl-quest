@@ -3,7 +3,10 @@ set -e
 
 PERF_BRANCH="QuESt_Performance"
 PERF_PACKAGE_URL="https://github.com/sandialabs/snl-quest/archive/refs/heads/${PERF_BRANCH}.zip"
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_perf"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.10}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_perf"
 
 install_glpk() {
     if command -v glpsol >/dev/null 2>&1; then
@@ -40,16 +43,10 @@ install_glpk() {
     esac
 }
 
-if [ ! -d "$VENV_PATH" ]; then
-    python3 -m venv "$VENV_PATH"
-fi
-
-source "$VENV_PATH/bin/activate"
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
 export PIP_NO_INDEX=0
 
-python -m pip install --upgrade --force-reinstall "$PERF_PACKAGE_URL"
+"$PYTHON_BIN" -m pip install --upgrade --force-reinstall "$PERF_PACKAGE_URL"
 
 install_glpk
-
-deactivate

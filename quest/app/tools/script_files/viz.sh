@@ -1,13 +1,12 @@
 #!/bin/bash
 set -e
 
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_viz"
-REQ_PATH="$(cd "$(dirname "$0")" && pwd)/../reqs/viz_requirements.txt"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.11}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_viz"
+REQ_PATH="$SCRIPT_DIR/../reqs/viz_requirements.txt"
 
-python3 -m venv "$VENV_PATH"
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
-source "$VENV_PATH/bin/activate"
-
-pip install -r "$REQ_PATH"
-
-deactivate
+"$PYTHON_BIN" -m pip install -r "$REQ_PATH"

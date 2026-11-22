@@ -1,8 +1,11 @@
 #!/bin/bash
 set -e
 
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_afr"
-SETUP_PATH="$(cd "$(dirname "$0")" && pwd)/../../../snl_libraries/snl_afr"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.11}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_afr"
+SETUP_PATH="$SCRIPT_DIR/../../../snl_libraries/snl_afr"
 
 install_glpk() {
     if command -v glpsol >/dev/null 2>&1; then
@@ -39,14 +42,8 @@ install_glpk() {
     esac
 }
 
-if [ ! -d "$VENV_PATH" ]; then
-    python3 -m venv "$VENV_PATH"
-fi
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
-source "$VENV_PATH/bin/activate"
-
-pip install "$SETUP_PATH"
+"$PYTHON_BIN" -m pip install "$SETUP_PATH"
 
 install_glpk
-
-deactivate

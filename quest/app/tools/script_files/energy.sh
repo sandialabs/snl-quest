@@ -1,8 +1,11 @@
 #!/bin/bash
 set -e
 
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_energy"
-REQ_PATH="$(cd "$(dirname "$0")" && pwd)/../reqs/energy_reqs.txt"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.10}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_energy"
+REQ_PATH="$SCRIPT_DIR/../reqs/energy_reqs.txt"
 EQUITY_DIR="equity"
 
 install_glpk() {
@@ -40,11 +43,9 @@ install_glpk() {
     esac
 }
 
-python3 -m venv "$VENV_PATH"
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
-source "$VENV_PATH/bin/activate"
-
-pip install -r "$REQ_PATH"
+"$PYTHON_BIN" -m pip install -r "$REQ_PATH"
 
 mkdir -p "$VENV_PATH/$EQUITY_DIR"
 if [ ! -d "$VENV_PATH/$EQUITY_DIR/.git" ]; then
@@ -52,5 +53,3 @@ if [ ! -d "$VENV_PATH/$EQUITY_DIR/.git" ]; then
 fi
 
 install_glpk
-
-deactivate

@@ -12,6 +12,7 @@
       "script_relpath": "app/tools/script_files/tech.bat",
       "env_delete_relpath": "app_envs/env_tech",
       "solve_relpath": "app_envs/env_tech/glpk/GLPK-4.65/w64",
+      "python_version": "3.11",
       "launch": {
         "type": "module",
         "value": "tech_selection"
@@ -34,6 +35,7 @@
       "script_relpath": "app/tools/script_files/eval.bat",
       "env_delete_relpath": "app_envs/env_eval",
       "solve_relpath": "app_envs/env_eval/glpk/GLPK-4.65/w64",
+      "python_version": "3.11",
       "launch": {
         "type": "module",
         "value": "valuation"
@@ -56,6 +58,7 @@
       "script_relpath": "app/tools/script_files/perf.bat",
       "env_delete_relpath": "app_envs/env_perf",
       "solve_relpath": "app_envs/env_perf/glpk/GLPK-4.65/w64",
+      "python_version": "3.10",
       "launch": {
         "type": "module",
         "value": "performance"
@@ -78,6 +81,7 @@
       "script_relpath": "app/tools/script_files/btm.bat",
       "env_delete_relpath": "app_envs/env_btm",
       "solve_relpath": "app_envs/env_btm/glpk/GLPK-4.65/w64",
+      "python_version": "3.10",
       "launch": {
         "type": "module",
         "value": "btm"
@@ -99,6 +103,7 @@
       "env_relpath": "app_envs/env_micro",
       "script_relpath": "app/tools/script_files/micro.bat",
       "env_delete_relpath": "app_envs/env_micro",
+      "python_version": "3.10",
       "launch": {
         "windows": {
           "type": "path",
@@ -126,6 +131,7 @@
       "env_relpath": "app_envs/env_viz",
       "script_relpath": "app/tools/script_files/viz.bat",
       "env_delete_relpath": "app_envs/env_viz",
+      "python_version": "3.11",
       "launch": {
         "type": "path",
         "value_relpath": "snl_libraries/gpt/main.py"
@@ -148,6 +154,7 @@
       "script_relpath": "app/tools/script_files/manager.bat",
       "env_delete_relpath": "app_envs/env_data",
       "solve_relpath": "app_envs/env_data/glpk/GLPK-4.65/w64",
+      "python_version": "3.10",
       "launch": {
         "type": "module",
         "value": "data_manager"
@@ -170,6 +177,7 @@
       "script_relpath": "app/tools/script_files/plan.bat",
       "env_delete_relpath": "app_envs/env_planning",
       "solve_relpath": "app_envs/env_planning/glpk/GLPK-4.65/w64",
+      "python_version": "3.11",
       "launch": {
         "type": "module",
         "value": "quest_planning"
@@ -192,6 +200,7 @@
       "script_relpath": "app/tools/script_files/progress.bat",
       "env_delete_relpath": "app_envs/env_progress",
       "solve_relpath": "app_envs/env_progress/glpk/glpk-4.65/w64",
+      "python_version": "3.11",
       "launch": {
         "type": "module",
         "value": "progress"
@@ -214,6 +223,7 @@
       "script_relpath": "app/tools/script_files/energy.bat",
       "env_delete_relpath": "app_envs/env_energy",
       "solve_relpath": "app_envs/env_energy/glpk/GLPK-4.65/w64",
+      "python_version": "3.10",
       "launch": {
         "type": "path",
         "value_relpath": "app_envs/env_energy/equity/main.py"
@@ -236,6 +246,7 @@
       "script_relpath": "app/tools/script_files/afr.bat",
       "env_delete_relpath": "app_envs/env_afr",
       "solve_relpath": "app_envs/env_afr/glpk/GLPK-4.65/w64",
+      "python_version": "3.11",
       "launch": {
         "type": "module",
         "value": "afr"
@@ -258,6 +269,7 @@
       "script_relpath": "app/tools/script_files/pcm.bat",
       "env_delete_relpath": "app_envs/env_pcm",
       "solve_relpath": "app_envs/env_afr/glpk/GLPK-4.65/w64",
+      "python_version": "3.12",
       "launch": {
         "type": "module",
         "value": "pcm"

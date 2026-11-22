@@ -1,7 +1,10 @@
 #!/bin/bash
 set -e
 
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_planning"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.11}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_planning"
 SETUP_PATH="$VENV_PATH/snl_quest_planning"
 
 install_glpk() {
@@ -39,17 +42,13 @@ install_glpk() {
     esac
 }
 
-python3 -m venv "$VENV_PATH"
-
-source "$VENV_PATH/bin/activate"
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
 mkdir -p "$SETUP_PATH"
 if [ ! -d "$SETUP_PATH/.git" ]; then
     git clone https://github.com/sandialabs/quest_planning.git "$SETUP_PATH"
 fi
 
-pip install -e "$SETUP_PATH"
+"$PYTHON_BIN" -m pip install -e "$SETUP_PATH"
 
 install_glpk
-
-deactivate

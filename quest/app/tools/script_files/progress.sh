@@ -1,11 +1,13 @@
 #!/bin/bash
 set -e
 
-PYTHON_BIN="${QUEST_PYTHON:-python3}"
-VENV_PATH="$(cd "$(dirname "$0")" && pwd)/../../../app_envs/env_progress"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/python_runtime.sh"
+PYTHON_VERSION="${QUEST_PYTHON_VERSION:-3.11}"
+VENV_PATH="$SCRIPT_DIR/../../../app_envs/env_progress"
 PROGRESS_REPO_PATH="$VENV_PATH/snl_quest_progress"
 PROGRESS_REPO_URL="https://github.com/sandialabs/snl-progress.git"
-TARGET_PYTHON_VERSION="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+PROGRESS_BRANCH="${QUEST_PROGRESS_BRANCH:-main}"
 
 install_glpk() {
     if command -v glpsol >/dev/null 2>&1; then
@@ -42,34 +44,17 @@ install_glpk() {
     esac
 }
 
-if [ -d "$VENV_PATH" ] && [ ! -f "$VENV_PATH/bin/activate" ]; then
-    echo "Existing Progress environment is incomplete. Recreating it..."
-    rm -rf "$VENV_PATH"
-fi
-
-if [ -f "$VENV_PATH/bin/python3" ]; then
-    EXISTING_PYTHON_VERSION="$("$VENV_PATH/bin/python3" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)"
-    if [ -n "$EXISTING_PYTHON_VERSION" ] && [ "$EXISTING_PYTHON_VERSION" != "$TARGET_PYTHON_VERSION" ]; then
-        echo "Existing Progress environment uses Python $EXISTING_PYTHON_VERSION but QuESt is using Python $TARGET_PYTHON_VERSION. Recreating it..."
-        rm -rf "$VENV_PATH"
-    fi
-fi
-
-if [ ! -f "$VENV_PATH/bin/activate" ]; then
-    "$PYTHON_BIN" -m venv "$VENV_PATH"
-fi
-
-source "$VENV_PATH/bin/activate"
+PYTHON_BIN="$(quest_prepare_venv "$VENV_PATH" "$PYTHON_VERSION")"
 
 export PIP_NO_INDEX=0
 
 if [ -d "$PROGRESS_REPO_PATH/.git" ]; then
     echo "Refreshing existing Progress repository..."
     git -C "$PROGRESS_REPO_PATH" fetch --all --tags --prune
-    git -C "$PROGRESS_REPO_PATH" reset --hard origin/master
+    git -C "$PROGRESS_REPO_PATH" reset --hard "origin/$PROGRESS_BRANCH"
 else
     rm -rf "$PROGRESS_REPO_PATH"
-    git clone "$PROGRESS_REPO_URL" "$PROGRESS_REPO_PATH"
+    git clone --branch "$PROGRESS_BRANCH" "$PROGRESS_REPO_URL" "$PROGRESS_REPO_PATH"
 fi
 
 if [ ! -f "$PROGRESS_REPO_PATH/setup.py" ]; then
@@ -77,8 +62,6 @@ if [ ! -f "$PROGRESS_REPO_PATH/setup.py" ]; then
     exit 1
 fi
 
-pip install "$PROGRESS_REPO_PATH"
+"$PYTHON_BIN" -m pip install "$PROGRESS_REPO_PATH"
 
 install_glpk
-
-deactivate
