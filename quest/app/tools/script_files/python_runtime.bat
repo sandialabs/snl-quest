@@ -1,75 +1,84 @@
 @echo off
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions
 
 set "PYTHON_VERSION=%~1"
 set "VENV_PATH=%~2"
-if not defined PYTHON_VERSION (
-    echo A Python version is required.
-    exit /b 1
-)
-if not defined VENV_PATH (
-    echo A virtual environment path is required.
-    exit /b 1
-)
+
+if "%PYTHON_VERSION%"=="" goto missing_version
+if "%VENV_PATH%"=="" goto missing_venv
 
 if not defined LOCALAPPDATA set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
+
 set "RUNTIME_ROOT=%LOCALAPPDATA%\QuESt\python"
 set "UV_EXE=%RUNTIME_ROOT%\uv.exe"
-if not exist "%RUNTIME_ROOT%" mkdir "%RUNTIME_ROOT%"
 
-if not exist "%UV_EXE%" (
-    echo Installing the user Python manager (uv)...
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $env:UV_INSTALL_DIR='%RUNTIME_ROOT%'; $env:UV_NO_MODIFY_PATH='1'; irm https://astral.sh/uv/install.ps1 | iex"
-    if errorlevel 1 (
-        echo Failed to install uv.
-        exit /b 1
-    )
-)
+if exist "%RUNTIME_ROOT%" goto runtime_ready
+mkdir "%RUNTIME_ROOT%"
+if errorlevel 1 goto runtime_error
 
-if not exist "%UV_EXE%" (
-    echo uv was installed, but "%UV_EXE%" was not found.
-    exit /b 1
-)
+:runtime_ready
+if exist "%UV_EXE%" goto uv_ready
 
+echo Installing uv...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $env:UV_INSTALL_DIR='%RUNTIME_ROOT%'; $env:UV_NO_MODIFY_PATH='1'; irm https://astral.sh/uv/install.ps1 | iex"
+if errorlevel 1 goto uv_error
+
+if exist "%UV_EXE%" goto uv_ready
+goto uv_missing
+
+:uv_ready
+echo Installing Python %PYTHON_VERSION%...
 "%UV_EXE%" python install "%PYTHON_VERSION%"
-if errorlevel 1 (
-    echo Failed to install managed Python %PYTHON_VERSION%.
-    exit /b 1
-)
+if errorlevel 1 goto python_error
 
-set "RUNTIME_PYTHON="
-for /f "usebackq delims=" %%P in (`"%UV_EXE%" python find "%PYTHON_VERSION%"`) do (
-    if not defined RUNTIME_PYTHON set "RUNTIME_PYTHON=%%P"
-)
-if not defined RUNTIME_PYTHON (
-    echo Could not locate managed Python %PYTHON_VERSION%.
-    exit /b 1
-)
+if not exist "%VENV_PATH%" goto create_venv
+rmdir /s /q "%VENV_PATH%"
+if errorlevel 1 goto remove_venv_error
 
-set "VENV_PYTHON=%VENV_PATH%\Scripts\python.exe"
-set "EXISTING_VERSION="
-if exist "%VENV_PYTHON%" (
-    for /f "delims=" %%V in ('"%VENV_PYTHON%" -c "import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")" 2^>nul') do (
-        set "EXISTING_VERSION=%%V"
-    )
-    if not "!EXISTING_VERSION!"=="%PYTHON_VERSION%" (
-        echo Existing environment uses Python !EXISTING_VERSION!; recreating it with Python %PYTHON_VERSION%...
-        rmdir /s /q "%VENV_PATH%"
-    )
-)
+:create_venv
+echo Creating virtual environment...
+"%UV_EXE%" venv --seed --python "%PYTHON_VERSION%" "%VENV_PATH%"
+if errorlevel 1 goto venv_error
 
-if not exist "%VENV_PYTHON%" (
-    "%UV_EXE%" venv --seed --python "%RUNTIME_PYTHON%" "%VENV_PATH%"
-    if errorlevel 1 (
-        echo Failed to create the virtual environment.
-        exit /b 1
-    )
-)
+if exist "%VENV_PATH%\Scripts\python.exe" goto success
+goto venv_missing
 
-if not exist "%VENV_PYTHON%" (
-    echo Virtual environment creation completed, but its Python executable was not found.
-    exit /b 1
-)
-
-endlocal & set "QUEST_RUNTIME_PYTHON=%RUNTIME_PYTHON%" & set "QUEST_UV=%UV_EXE%" & set "QUEST_VENV_PYTHON=%VENV_PYTHON%"
+:success
+endlocal & set "QUEST_RUNTIME_PYTHON=%VENV_PATH%\Scripts\python.exe" & set "QUEST_UV=%UV_EXE%" & set "QUEST_VENV_PYTHON=%VENV_PATH%\Scripts\python.exe"
 exit /b 0
+
+:missing_version
+echo A Python version is required.
+exit /b 1
+
+:missing_venv
+echo A virtual environment path is required.
+exit /b 1
+
+:runtime_error
+echo Could not create the runtime directory.
+exit /b 1
+
+:uv_error
+echo Failed to install uv.
+exit /b 1
+
+:uv_missing
+echo uv was not found after installation.
+exit /b 1
+
+:python_error
+echo Failed to install Python %PYTHON_VERSION%.
+exit /b 1
+
+:remove_venv_error
+echo Could not remove the existing virtual environment.
+exit /b 1
+
+:venv_error
+echo Failed to create the virtual environment.
+exit /b 1
+
+:venv_missing
+echo Virtual environment Python was not created.
+exit /b 1
